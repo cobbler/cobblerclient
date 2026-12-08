@@ -36,8 +36,10 @@ func Fixture(fn string) ([]byte, error) {
 }
 
 type APIResponsePair struct {
-	Actual   []byte // This is the actual response that the client gets from the server side.
-	Expected []byte // The payload that you expect to receive. This is to verify that your implementation is sending the proper payload to the server.
+	Actual []byte // This is the actual response that the client gets from the server side.
+	// The payload that you expect to receive. This is to verify that your implementation is sending the proper payload
+	// to the server.
+	Expected []byte
 	Response []byte // The response you want to return.
 }
 

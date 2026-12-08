@@ -90,11 +90,12 @@ func convertXmlRpcBool(data interface{}) (bool, error) {
 	if !ok {
 		return false, errors.New("convertXmlRpcBool: data is not a number")
 	}
-	if convertedData == 1 {
+	switch convertedData {
+	case 1:
 		return true, nil
-	} else if convertedData == 0 {
+	case 0:
 		return false, nil
-	} else {
+	default:
 		return false, errors.New("boolean needs to be 0 or 1 according to XML-RPC spec")
 	}
 }
@@ -121,15 +122,15 @@ func convertToFloat(float interface{}) (float64, error) {
 }
 
 func convertToInt(integer interface{}) (int, error) {
-	switch integer.(type) {
+	switch integer := integer.(type) {
 	case int8:
-		return int(integer.(int8)), nil
+		return int(integer), nil
 	case int16:
-		return int(integer.(int16)), nil
+		return int(integer), nil
 	case int32:
-		return int(integer.(int32)), nil
+		return int(integer), nil
 	case int64:
-		return int(integer.(int64)), nil
+		return int(integer), nil
 	default:
 		return -1, errors.New("integer could not be converted")
 	}

@@ -31,7 +31,10 @@ type InheritanceUnsupportedError struct {
 
 func (e *InheritanceUnsupportedError) Error() string {
 	return fmt.Sprintf(
-		"field %q does not support inheritance on Cobbler %s; inheritance requires %s or later — set an explicit value instead",
-		e.Field, e.ServerVersion.String(), e.MinimumVersion.String(),
+		"field %q does not support inheritance on Cobbler %s; inheritance requires %s or later — set an explicit "+
+			"value instead",
+		e.Field,
+		e.ServerVersion.String(),
+		e.MinimumVersion.String(),
 	)
 }

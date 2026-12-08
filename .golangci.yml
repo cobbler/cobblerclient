@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Shared baseline of cobblerclient, terraform-provider-cobbler and cobbler-cli. Keep the three files identical.
+# Visit https://golangci-lint.run/ for usage documentation and information on other useful linters
+version: "2"
+issues:
+  max-same-issues: 0
+formatters:
+  enable:
+    - gofmt
+    - golines
+  settings:
+    golines:
+      max-len: 120
+      # Struct tags are aligned by hand (or not at all); realigning them would only add noise.
+      reformat-tags: false
+linters:
+  default: standard
+  enable:
+    - durationcheck
+    - errcheck
+    - copyloopvar
+    - ineffassign
+    - makezero
+    - misspell
+    - nilerr
+    - predeclared
+    - staticcheck
+    - unconvert
+    - unparam
+    - unused
+    - govet

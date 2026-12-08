@@ -104,11 +104,16 @@ func (c *Client) InputStringOrDict(value interface{}) (result map[string]interfa
 // Cobbler to reject the inheritance sentinel as input. Added in 4.0.0. If the
 // server nonetheless returns the sentinel anyway, isInherited is reported the
 // same way — this is not an error.
-func (c *Client) InputStringOrDictNoInherit(value interface{}) (result map[string]interface{}, isInherited bool, err error) {
+func (c *Client) InputStringOrDictNoInherit(
+	value interface{},
+) (result map[string]interface{}, isInherited bool, err error) {
 	return c.inputStringOrDict("input_string_or_dict_no_inherit", value)
 }
 
-func (c *Client) inputStringOrDict(method string, value interface{}) (result map[string]interface{}, isInherited bool, err error) {
+func (c *Client) inputStringOrDict(
+	method string,
+	value interface{},
+) (result map[string]interface{}, isInherited bool, err error) {
 	res, err := c.Call(method, value)
 	if err != nil {
 		return nil, false, err
