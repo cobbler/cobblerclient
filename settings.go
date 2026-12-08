@@ -207,6 +207,9 @@ func decodeCobblerSettings(raw interface{}, result interface{}) (interface{}, er
 func (c *Client) GetSettings() (*Settings, error) {
 	var settings Settings
 	resultUnmarshalled, err := c.Call("get_settings", c.Token)
+	if err != nil {
+		return nil, err
+	}
 
 	if resultUnmarshalled == "~" {
 		return nil, fmt.Errorf("settings not found")

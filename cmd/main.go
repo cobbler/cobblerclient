@@ -19,7 +19,8 @@
 // Prerequisites:
 //   - The Cobbler server's collections must be empty before each run (this tool creates all the baseline test data
 //     it needs itself, via seedBaselineData and the per-item-type create blocks below):
-//     docker exec cobbler-dev bash -c "shopt -s globstar; rm -f /var/lib/cobbler/collections/**/*.json && supervisorctl restart cobblerd"
+//     docker exec cobbler-dev bash -c "shopt -s globstar; \
+//     rm -f /var/lib/cobbler/collections/**/*.json && supervisorctl restart cobblerd"
 //   - A real (can be empty) file must exist on the server for the Template create/update flow to point its
 //     uri.path at (cobbler/items/template.py requires a template's autoinstall path to already exist as a file —
 //     it never creates one):
@@ -71,13 +72,13 @@ func newIDRemapper() *idRemapper {
 	return &idRemapper{seen: make(map[string]string)}
 }
 
-func (m *idRemapper) sub(real string) string {
-	if placeholder, ok := m.seen[real]; ok {
+func (m *idRemapper) sub(realValue string) string {
+	if placeholder, ok := m.seen[realValue]; ok {
 		return placeholder
 	}
 	placeholder := fmt.Sprintf("%032x", m.count)
 	m.count++
-	m.seen[real] = placeholder
+	m.seen[realValue] = placeholder
 	return placeholder
 }
 
@@ -102,7 +103,7 @@ func (r *RecordingHTTPClient) Post(uri, bodyType string, req io.Reader) (*http.R
 	if err != nil {
 		return nil, fmt.Errorf("recorder: forwarding to server: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	respBody, err := io.ReadAll(resp.Body)
 	if err != nil {
 		return nil, fmt.Errorf("recorder: reading response: %w", err)
@@ -252,7 +253,7 @@ func encodeXMLNode(e *xml.Encoder, n *xmlNode) error {
 			return err
 		}
 	}
-	return e.EncodeToken(n.StartElement.End())
+	return e.EncodeToken(n.End())
 }
 
 // prettyXML reformats XML with 4-space indentation, preserving the original XML declaration, and canonicalizes
@@ -611,13 +612,18 @@ func (s *silentHTTPClient) Post(uri, bodyType string, req io.Reader) (*http.Resp
 
 // makeSubClient creates an isolated recording client for a multi-step operation. Failures in the operation only corrupt
 // that operation's own fixture slots, not the main recorder's sequence.
-func makeSubClient(names []string, mainRec *RecordingHTTPClient, token string, version cobbler.CobblerVersion) (cobbler.Client, *RecordingHTTPClient) {
+func makeSubClient(
+	names []string,
+	mainRec *RecordingHTTPClient,
+	token string,
+	version cobbler.CobblerVersion,
+) cobbler.Client {
 	sub := newRecordingHTTPClient(names, mainRec.ids)
 	sub.SetRealToken(mainRec.RealToken())
 	c := cobbler.NewClient(sub, config)
 	c.Token = token
 	c.CachedVersion = version
-	return c, sub
+	return c
 }
 
 // newSilentClient returns a client that talks to the real server without recording any fixtures. Used for lookups
@@ -876,7 +882,7 @@ func main() {
 	// ── DISTROS ───────────────────────────────────────────────────────────
 	fmt.Println("=== distro create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"create-distro-name-check",
 				"new-distro",
@@ -916,7 +922,7 @@ func main() {
 
 	fmt.Println("=== distro update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-distro-handle",
 				"update-distro-modify-parent",
@@ -983,7 +989,7 @@ func main() {
 	// ── PROFILES ──────────────────────────────────────────────────────────
 	fmt.Println("=== profile create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"create-profile-name-check",
 				"new-profile",
@@ -1041,7 +1047,7 @@ func main() {
 
 	fmt.Println("=== profile update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-profile-handle",
 				"update-profile-modify-name",
@@ -1149,7 +1155,7 @@ func main() {
 	// ── SYSTEMS ───────────────────────────────────────────────────────────
 	fmt.Println("=== system create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"create-system-name-check",
 				"new-system",
@@ -1218,7 +1224,7 @@ func main() {
 
 	fmt.Println("=== system update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-system-handle",
 				"update-system-modify-parent",
@@ -1320,7 +1326,8 @@ func main() {
 	warn(err)
 	_, err = c.DumpVars(systemHandle, false, true)
 	warn(err)
-	_, err = c.GetBlendedData(resolveHandle("profile", "testprof"), "")
+	// get_blended_data is deprecated, but its fixture is still recorded for the transitional wrapper.
+	_, err = c.GetBlendedData(resolveHandle("profile", "testprof"), "") //nolint:staticcheck
 	warn(err)
 	err = c.GetConfigData("testsys")
 	warn(err)
@@ -1338,7 +1345,7 @@ func main() {
 	// ── TEMPLATES ─────────────────────────────────────────────────────────
 	fmt.Println("=== template create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"new-template",
 				"new-template-modify-name",
@@ -1370,7 +1377,7 @@ func main() {
 
 	fmt.Println("=== template update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-template-handle",
 				"update-template-modify-name",
@@ -1436,7 +1443,7 @@ func main() {
 	// ── REPOS ─────────────────────────────────────────────────────────────
 	fmt.Println("=== repo create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"create-repo-name-check",
 				"new-repo",
@@ -1476,7 +1483,7 @@ func main() {
 
 	fmt.Println("=== repo update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-repo-handle",
 				"update-repo-modify-parent",
@@ -1548,7 +1555,7 @@ func main() {
 	// ── IMAGES ────────────────────────────────────────────────────────────
 	fmt.Println("=== image create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"new-image",
 				"new-image-modify-parent",
@@ -1592,7 +1599,7 @@ func main() {
 
 	fmt.Println("=== image update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-image-handle",
 				"update-image-modify-parent",
@@ -1661,7 +1668,7 @@ func main() {
 	// ── MENUS ─────────────────────────────────────────────────────────────
 	fmt.Println("=== menu create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"create-menu-name-check",
 				"new-menu",
@@ -1687,7 +1694,7 @@ func main() {
 
 	fmt.Println("=== menu update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-menu-handle",
 				"update-menu-modify-parent",
@@ -1739,7 +1746,7 @@ func main() {
 	// ── NETWORK INTERFACES ────────────────────────────────────────────────
 	fmt.Println("=== network interface create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"new-network-interface",
 				"new-network-interface-modify-name",
@@ -1787,7 +1794,7 @@ func main() {
 
 	fmt.Println("=== network interface update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-network-interface-handle",
 				"update-network-interface-modify-name",
@@ -1863,7 +1870,7 @@ func main() {
 	// ── DISTRO GROUP ──────────────────────────────────────────────────────
 	fmt.Println("=== distro group create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"new-distro-group",
 				"new-distro-group-modify-parent",
@@ -1885,7 +1892,7 @@ func main() {
 
 	fmt.Println("=== distro group update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-distro-group-handle",
 				"update-distro-group-modify-parent",
@@ -1932,7 +1939,7 @@ func main() {
 	// ── PROFILE GROUP ─────────────────────────────────────────────────────
 	fmt.Println("=== profile group create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"new-profile-group",
 				"new-profile-group-modify-parent",
@@ -1954,7 +1961,7 @@ func main() {
 
 	fmt.Println("=== profile group update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-profile-group-handle",
 				"update-profile-group-modify-parent",
@@ -2001,7 +2008,7 @@ func main() {
 	// ── SYSTEM GROUP ──────────────────────────────────────────────────────
 	fmt.Println("=== system group create ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"new-system-group",
 				"new-system-group-modify-parent",
@@ -2023,7 +2030,7 @@ func main() {
 
 	fmt.Println("=== system group update ===")
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"update-system-group-handle",
 				"update-system-group-modify-parent",
@@ -2105,7 +2112,7 @@ func main() {
 	// ModifyItemInPlace makes 4 HTTP calls; isolated sub-recorder prevents
 	// sequence corruption if any call fails.
 	{
-		sub, _ := makeSubClient(
+		sub := makeSubClient(
 			[]string{
 				"modify-item-in-place-get",
 				"modify-item-in-place-handle",

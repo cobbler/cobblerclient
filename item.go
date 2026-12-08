@@ -210,7 +210,12 @@ func (c *Client) getConcreteItem(method, uid string, flattened, resolved bool) (
 }
 
 // FindItems searches for one or more items by any of its attributes.
-func (c *Client) FindItems(what string, criteria map[string]interface{}, sortField string, expand bool) ([]interface{}, error) {
+func (c *Client) FindItems(
+	what string,
+	criteria map[string]interface{},
+	sortField string,
+	expand bool,
+) ([]interface{}, error) {
 	unmarshalledResult, err := c.Call("find_items", what, criteria, sortField, expand, false, c.Token)
 	if err != nil {
 		return nil, err
@@ -242,7 +247,12 @@ type PagedSearchResult struct {
 }
 
 // FindItemsPaged searches for items with the given criteria and returning
-func (c *Client) FindItemsPaged(what string, criteria map[string]interface{}, sortField string, page, itemsPerPage int32) (*PagedSearchResult, error) {
+func (c *Client) FindItemsPaged(
+	what string,
+	criteria map[string]interface{},
+	sortField string,
+	page, itemsPerPage int32,
+) (*PagedSearchResult, error) {
 	var pagedSearchResult PagedSearchResult
 	unmarshalledResult, err := c.Call("find_items_paged", what, criteria, sortField, page, itemsPerPage, c.Token)
 	if err != nil {

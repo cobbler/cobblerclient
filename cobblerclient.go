@@ -135,8 +135,17 @@ func (c *Client) invalidateCachedVersion() {
 // objectId is the identifier value, objectType is "profile" or "system",
 // objectField is the field to match on (usually "name"), autoinstallerFile and
 // autoinstallerSubfile are optional overrides for the template files.
-func (c *Client) GenerateAutoinstall(objectId, objectType, objectField, autoinstallerFile, autoinstallerSubfile string) (string, error) {
-	result, err := c.Call("generate_autoinstall", objectId, objectType, objectField, autoinstallerFile, autoinstallerSubfile)
+func (c *Client) GenerateAutoinstall(
+	objectId, objectType, objectField, autoinstallerFile, autoinstallerSubfile string,
+) (string, error) {
+	result, err := c.Call(
+		"generate_autoinstall",
+		objectId,
+		objectType,
+		objectField,
+		autoinstallerFile,
+		autoinstallerSubfile,
+	)
 	if err != nil {
 		return "", err
 	}
@@ -241,7 +250,7 @@ func (c *Client) GenerateBootCfg(profileUid, systemUid string) error {
 	return err
 }
 
-// GenerateScript generates for either a profile or sytem the requested script.
+// GenerateScript generates for either a profile or system the requested script.
 //
 // profileUid and systemUid must be Cobbler UIDs, not names (Cobbler
 // >=4.0.0b6's generate_script does a strict uid-keyed lookup server-side for
@@ -539,7 +548,8 @@ func cobblerDataHacks(fromType, targetType reflect.Kind, data interface{}) (inte
 			valueStruct.RawData = data
 			return valueStruct, nil
 		case reflect.Map:
-			// This can be: Top-level Map, paged search results, page-info struct, network interface or an inherited struct
+			// This can be: Top-level Map, paged search results, page-info struct, network interface or an
+			// inherited struct
 			mapKeys := dataVal.MapKeys()
 			sort.SliceStable(mapKeys, func(i, j int) bool {
 				return mapKeys[i].String() < mapKeys[j].String()
@@ -570,7 +580,18 @@ func cobblerDataHacks(fromType, targetType reflect.Kind, data interface{}) (inte
 				// DNSInterfaceOption above, which uses "cnames"/"name" instead)
 				return data, nil
 			}
-			if matchesKeySet(mapKeys, "auto_boot", "cpus", "disk_driver", "file_size", "path", "pxe_boot", "ram", "type", "uefi") {
+			if matchesKeySet(
+				mapKeys,
+				"auto_boot",
+				"cpus",
+				"disk_driver",
+				"file_size",
+				"path",
+				"pxe_boot",
+				"ram",
+				"type",
+				"uefi",
+			) {
 				// VirtOptions nested in Image/Profile/System
 				return data, nil
 			}
@@ -744,7 +765,12 @@ func (c *Client) updateCobblerFields(what string, item reflect.Value, id string)
 // this call. It exists for CreateTemplate, which uses it to avoid
 // unconditionally pushing an unset Content field (see CreateTemplate for
 // why); every other caller omits it, leaving their behavior unchanged.
-func (c *Client) updateFields(method, id string, pathPrefix []string, item reflect.Value, skipFields ...map[string]bool) error {
+func (c *Client) updateFields(
+	method, id string,
+	pathPrefix []string,
+	item reflect.Value,
+	skipFields ...map[string]bool,
+) error {
 	var skip map[string]bool
 	if len(skipFields) > 0 {
 		skip = skipFields[0]
@@ -762,7 +788,8 @@ func (c *Client) updateFields(method, id string, pathPrefix []string, item refle
 			continue
 		}
 
-		if fieldType == "BaseItemFields" || fieldType == "InheritableItemFields" || fieldType == "BootableItemFields" || fieldType == "Group" {
+		if fieldType == "BaseItemFields" || fieldType == "InheritableItemFields" || fieldType == "BootableItemFields" ||
+			fieldType == "Group" {
 			if err := c.updateFields(method, id, pathPrefix, v, skip); err != nil {
 				return err
 			}
@@ -786,7 +813,8 @@ func (c *Client) updateFields(method, id string, pathPrefix []string, item refle
 		}
 
 		if len(pathPrefix) == 0 {
-			if field == "parent" || field == "distro" || field == "profile" || field == "image" || field == "interfaces" {
+			if field == "parent" || field == "distro" || field == "profile" || field == "image" ||
+				field == "interfaces" {
 				// Skip fields that are empty or have been set previously
 				continue
 			}

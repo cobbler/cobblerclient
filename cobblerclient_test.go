@@ -207,6 +207,7 @@ func TestGetStatusNormal(t *testing.T) {
 	// The fixture reflects a server with no installs in progress, so the struct
 	// returned by get_status is empty and there is nothing to parse.
 	res, err := c.GetStatus(StatusNormal)
+	FailOnError(t, err)
 	resParsed, err := c.ParseStatus(res)
 	FailOnError(t, err)
 	if len(resParsed) != 0 {

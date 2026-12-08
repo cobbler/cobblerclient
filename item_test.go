@@ -170,7 +170,12 @@ func TestModifyItemInPlace(t *testing.T) {
 		"modify-item-in-place-modify",
 		"modify-item-in-place-save",
 	})
-	err := c.ModifyItemInPlace("profile", "00000000000000000000000000000013", "kernel_options", map[string]interface{}{"test": "1"})
+	err := c.ModifyItemInPlace(
+		"profile",
+		"00000000000000000000000000000013",
+		"kernel_options",
+		map[string]interface{}{"test": "1"},
+	)
 	FailOnError(t, err)
 }
 

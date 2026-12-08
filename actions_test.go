@@ -35,14 +35,24 @@ func TestBackgroundSyncSystems(t *testing.T) {
 func TestCheck(t *testing.T) {
 	c := createStubHTTPClientSingle(t, "check")
 	expected := []string{
-		"The 'server' field in /etc/cobbler/settings.yaml must be set to something other than localhost, or automatic installation features will not work.  This should be a resolvable hostname or IP for the boot server as reachable by all machines that will use it.",
-		"For PXE to be functional, the 'next_server_v4' field in /etc/cobbler/settings.yaml must be set to something other than 127.0.0.1, and should match the IP of the boot server on the PXE network.",
-		"For PXE to be functional, the 'next_server_v6' field in /etc/cobbler/settings.yaml must be set to something other than ::1, and should match the IP of the boot server on the PXE network.",
-		"some network boot-loaders are missing from /var/lib/cobbler/loaders. If you only want to handle x86/x86_64 netbooting, you may ensure that you have installed a *recent* version of the syslinux package installed and can ignore this message entirely. Files in this directory, should you want to support all architectures, should include pxelinux.0, andmenu.c32.",
+		"The 'server' field in /etc/cobbler/settings.yaml must be set to something other than localhost, or " +
+			"automatic installation features will not work.  This should be a resolvable hostname or IP for the " +
+			"boot server as reachable by all machines that will use it.",
+		"For PXE to be functional, the 'next_server_v4' field in /etc/cobbler/settings.yaml must be set to " +
+			"something other than 127.0.0.1, and should match the IP of the boot server on the PXE network.",
+		"For PXE to be functional, the 'next_server_v6' field in /etc/cobbler/settings.yaml must be set to " +
+			"something other than ::1, and should match the IP of the boot server on the PXE network.",
+		"some network boot-loaders are missing from /var/lib/cobbler/loaders. If you only want to handle " +
+			"x86/x86_64 netbooting, you may ensure that you have installed a *recent* version of the syslinux " +
+			"package installed and can ignore this message entirely. Files in this directory, should you want to " +
+			"support all architectures, should include pxelinux.0, andmenu.c32.",
 		"enable and start rsyncd.service with systemctl",
 		"reposync is not installed, install yum-utils or dnf-plugins-core",
 		"yumdownloader is not installed, install yum-utils or dnf-plugins-core",
-		"The default password used by the sample templates for newly installed machines (default_password_crypted in /etc/cobbler/settings.yaml) is still set to 'cobbler' and should be changed, try: \"openssl passwd -1 -salt 'random-phrase-here' 'your-password-here'\" to generate new one",
+		"The default password used by the sample templates for newly installed machines " +
+			"(default_password_crypted in /etc/cobbler/settings.yaml) is still set to 'cobbler' and should be " +
+			"changed, try: \"openssl passwd -1 -salt 'random-phrase-here' 'your-password-here'\" to generate new " +
+			"one",
 	}
 
 	result, err := c.Check()
@@ -202,7 +212,8 @@ func TestBackgroundPowerSystem(t *testing.T) {
 
 func TestPowerSystem(t *testing.T) {
 	c := createStubHTTPClientSingle(t, "power-system")
-	expected := `Fault(1): <class 'cobbler.cexceptions.CX'>:'command failed (rc=1), please validate the physical setup and cobbler config'`
+	expected := "Fault(1): <class 'cobbler.cexceptions.CX'>:" +
+		"'command failed (rc=1), please validate the physical setup and cobbler config'"
 
 	result, err := c.PowerSystem("0000000000000000000000000000001b", "status")
 	if result {

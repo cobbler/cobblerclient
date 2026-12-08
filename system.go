@@ -157,7 +157,7 @@ func (c *Client) convertRawSystemsList(xmlrpcResult interface{}) ([]*System, err
 	var systems []*System
 
 	for _, s := range xmlrpcResult.([]interface{}) {
-		system, err := c.convertRawSystem("unkown", s)
+		system, err := c.convertRawSystem("unknown", s)
 		if err != nil {
 			return nil, err
 		}
